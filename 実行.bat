@@ -29,8 +29,47 @@ echo.
 
 :: スクリプトのあるフォルダを基準にPythonを実行
 set SCRIPT_DIR=%~dp0
-set PYTHON="C:\Users\hazez\AppData\Local\Programs\Python\Python312\python.exe"
 set SCRIPT="%SCRIPT_DIR%売上集計.py"
+
+:: このPCに入っているPythonを自動で探す
+set PYTHON=
+
+where py >nul 2>nul
+if %errorlevel% == 0 set PYTHON=py
+
+if not defined PYTHON (
+    where python >nul 2>nul
+    if %errorlevel% == 0 set PYTHON=python
+)
+
+:: PATHに無い場合は、よくあるインストール先を直接探す
+if not defined PYTHON (
+    for %%D in (
+        "%LocalAppData%\Programs\Python\Python31*\python.exe"
+        "%LocalAppData%\Programs\Python\Python3*\python.exe"
+        "%ProgramFiles%\Python3*\python.exe"
+        "%ProgramFiles(x86)%\Python3*\python.exe"
+    ) do (
+        if not defined PYTHON (
+            for %%F in (%%D) do (
+                if not defined PYTHON set PYTHON="%%F"
+            )
+        )
+    )
+)
+
+if not defined PYTHON (
+    echo.
+    echo  このPCにはPythonが入っていないようです。
+    echo  https://www.python.org/downloads/ からインストールしてください。
+    echo  （インストール時に「Add python.exe to PATH」に必ずチェック）
+    echo.
+    pause
+    exit /b 1
+)
+
+echo  必要な部品（openpyxl / pandas）を確認しています...
+%PYTHON% -m pip install --quiet --disable-pip-version-check -r "%SCRIPT_DIR%requirements.txt"
 
 %PYTHON% %SCRIPT%
 
